@@ -1,0 +1,41 @@
+name: docker-publish
+
+# Builds the vendored mcp-onlyoffice-live source for linux/amd64 and
+# linux/arm64 through the org's reusable multi-arch workflow: one native build
+# per platform, then a manifest list. Upstream only publishes amd64.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    uses: NextGenContributions/docker-multiarch-template/.github/workflows/docker-publish.yml@v1
+    permissions:
+      contents: read
+      packages: write          # mandatory: a called workflow can only narrow a token
+    with:
+      image: ghcr.io/nextgencontributions/mcp-onlyoffice-live
+      dockerfile: Containerfile
+      context: .
+      platforms: linux/amd64,linux/arm64
+      push: ${{ github.event_name != 'pull_request' }}
+      labels: |
+        org.opencontainers.image.title=mcp-onlyoffice-live
+        org.opencontainers.image.description=Multi-arch build of the live ONLYOFFICE co-editing MCP server
+        org.opencontainers.image.source=https://github.com/NextGenContributions/mcp-onlyoffice-live
+        org.opencontainers.image.licenses=Apache-2.0
+      # Runs once per platform against the freshly built image, so a broken
+      # playwright download or a wrong architecture fails the build, not prod.
+      test-command: |
+        set -e
+        echo "image=$IMAGE platform=$PLATFORM arch=$(docker run --rm --entrypoint node "$IMAGE" -p "process.arch")"
+        docker run --rm --entrypoint node "$IMAGE" -e "const c=require('./src/config').load({NEXTCLOUD_URL:'https://example.com'}); if (c.port !== 13081) process.exit(1); console.log('config ok, editorId default', c.editorId)"
+        docker run --rm --entrypoint sh "$IMAGE" -c 'ls -d /ms-playwright/chromium_headless_shell-* >/dev/null'

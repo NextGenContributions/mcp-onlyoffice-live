@@ -1,0 +1,15 @@
+mcp-onlyoffice-live
+===================
+
+Vendored source: https://github.com/hoolia/apps.openshift.eu
+Path:            images/mcp-onlyoffice-live
+Commit:          f63dfd9eba21e734c8283e7ccb39475c5041f758
+Upstream author: hoolia (apps.openshift.eu), Apache-2.0
+
+The files under src/, plugin/, test/, Containerfile, package.json and
+package-lock.json are copied verbatim from that commit. They are not modified
+here. The Apache-2.0 licence text is in LICENSE.
+
+Modifications in this repository are limited to build and documentation files
+(this NOTICE, README.md, .github/workflows/docker-publish.yml), which are not
+part of the upstream work and are offered under the same licence.
